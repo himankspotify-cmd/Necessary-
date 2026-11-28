@@ -1,12 +1,24 @@
 package com.example.applock
 
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -18,6 +30,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -54,9 +67,22 @@ const val TARGET_PACKAGE = "com.instagram.android"          // the ONE app this 
 val QUESTION_LINES = listOf("Is it worth", "Himank?")      // two small lines
 
 class MainActivity : ComponentActivity() {
+    private var gateOn by mutableStateOf(false)
+
+    override fun onResume() {
+        super.onResume()
+        gateOn = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+                .launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         if (Build.VERSION.SDK_INT >= 28) {
             val lp = window.attributes
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -72,11 +98,19 @@ class MainActivity : ComponentActivity() {
                     label = "s"
                 ) { s ->
                     when (s) {
-                        1 -> Question(onYes = { openTarget() })
+                        1 -> Question(onYes = { openTarget() }, gateOn = gateOn, onSetup = { openGateSettings() })
                         else -> Box(Modifier.fillMaxSize())
                     }
                 }
             }
+        }
+    }
+
+    private fun openGateSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (e: Exception) {
+            Toast.makeText(this, "Open Settings > Notification access", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -93,7 +127,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Question(onYes: () -> Unit) {
+private fun Question(onYes: () -> Unit, gateOn: Boolean, onSetup: () -> Unit) {
     Box(
         Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(horizontal = 28.dp)
             .drawBehind {
@@ -104,6 +138,13 @@ private fun Question(onYes: () -> Unit) {
                 )
             }
     ) {
+        if (!gateOn) {
+            Text(
+                "Tap to turn on notification gate",
+                Modifier.align(Alignment.TopCenter).padding(top = 8.dp).clickable { onSetup() }.padding(12.dp),
+                color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp
+            )
+        }
         Column(
             Modifier.align(Alignment.Center).padding(bottom = 80.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -216,5 +257,53 @@ private fun SlideToYes(onYes: () -> Unit) {
                 ),
             contentAlignment = Alignment.CenterEnd
         ) { Box(Modifier.size(knob), contentAlignment = Alignment.Center) { Text("›", color = Color(0xFF111111), fontSize = 32.sp, fontWeight = FontWeight.Bold) } }
+    }
+}
+
+/**
+ * Catches Instagram's notifications, removes them, and posts an identical copy from this app.
+ * Tapping the copy opens MainActivity (the question screen) instead of Instagram.
+ */
+class GateService : NotificationListenerService() {
+    private val channelId = "gate"
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName != TARGET_PACKAGE) return
+        if (sbn.isOngoing) return
+        // Never remove the original unless we are allowed to post the copy.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val extras = sbn.notification.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT)
+        val big = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+        if (title == null && text == null && big == null) return
+
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(channelId, "Instagram", NotificationManager.IMPORTANCE_HIGH)
+        )
+
+        val open = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(
+            this, sbn.key.hashCode(), open,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val b = Notification.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(title)
+            .setContentText(text ?: big)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setWhen(sbn.postTime)
+            .setShowWhen(true)
+        if (big != null) b.setStyle(Notification.BigTextStyle().bigText(big))
+
+        nm.notify(sbn.key.hashCode(), b.build())
+        cancelNotification(sbn.key)
     }
 }
