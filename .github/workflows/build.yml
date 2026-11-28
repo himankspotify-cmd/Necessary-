@@ -7,66 +7,160 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.9 }
       - name: Assemble project from the flat files
         run: |
-          set -e
-          D=app/src/main
-          mkdir -p $D/java/com/example/applock $D/res/mipmap-anydpi-v26 $D/res/drawable
-          cp MainActivity.kt $D/java/com/example/applock/
-          cp AndroidManifest.xml $D/
-          echo '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/ic_bg"/><foreground android:drawable="@drawable/ic_fg"/></adaptive-icon>' > $D/res/mipmap-anydpi-v26/ic_launcher.xml
-          cp $D/res/mipmap-anydpi-v26/ic_launcher.xml $D/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          echo '<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">' > $D/res/drawable/ic_bg.xml
-          echo '<path android:pathData="M0,0h108v108h-108z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="54" android:startY="10" android:endX="60" android:endY="108"><item android:offset="0.0" android:color="#FFF90FD5"/><item android:offset="0.5" android:color="#FFFF1B6B"/><item android:offset="1.0" android:color="#FFFF4D4D"/></gradient></aapt:attr></path>' >> $D/res/drawable/ic_bg.xml
-          echo '<path android:pathData="M0,0h108v108h-108z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="38" android:centerY="112" android:gradientRadius="80"><item android:offset="0.0" android:color="#FFFFC00F"/><item android:offset="0.4" android:color="#FFFFB00D"/><item android:offset="0.7" android:color="#CCFF7A1A"/><item android:offset="1.0" android:color="#00FF4D4D"/></gradient></aapt:attr></path>' >> $D/res/drawable/ic_bg.xml
-          echo '<path android:pathData="M0,0h108v108h-108z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="14" android:centerY="8" android:gradientRadius="70"><item android:offset="0.0" android:color="#FF8C26FF"/><item android:offset="0.5" android:color="#B38C26FF"/><item android:offset="1.0" android:color="#008C26FF"/></gradient></aapt:attr></path></vector>' >> $D/res/drawable/ic_bg.xml
-          echo '<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">' > $D/res/drawable/ic_fg.xml
-          echo '<path android:pathData="M45,33h18a12,12 0 0 1 12,12v18a12,12 0 0 1 -12,12h-18a12,12 0 0 1 -12,-12v-18a12,12 0 0 1 12,-12z" android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:fillColor="#00000000"/>' >> $D/res/drawable/ic_fg.xml
-          echo '<path android:pathData="M54,43.6a10.4,10.4 0 1 1 0,20.8a10.4,10.4 0 1 1 0,-20.8z" android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:fillColor="#00000000"/>' >> $D/res/drawable/ic_fg.xml
-          echo '<path android:pathData="M66.5,38.7a2.8,2.8 0 1 1 0,5.6a2.8,2.8 0 1 1 0,-5.6z" android:fillColor="#FFFFFFFF"/></vector>' >> $D/res/drawable/ic_fg.xml
-          echo 'android.useAndroidX=true' > gradle.properties
-          echo 'org.gradle.jvmargs=-Xmx2g' >> gradle.properties
-          echo 'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }' > settings.gradle.kts
-          echo 'dependencyResolutionManagement { repositories { google(); mavenCentral() } }' >> settings.gradle.kts
-          echo 'rootProject.name = "WorthIt"' >> settings.gradle.kts
-          echo 'include(":app")' >> settings.gradle.kts
-          echo 'plugins {' > build.gradle.kts
-          echo '  id("com.android.application") version "8.5.2" apply false' >> build.gradle.kts
-          echo '  id("org.jetbrains.kotlin.android") version "2.0.20" apply false' >> build.gradle.kts
-          echo '  id("org.jetbrains.kotlin.plugin.compose") version "2.0.20" apply false' >> build.gradle.kts
-          echo '}' >> build.gradle.kts
-          echo 'plugins {' > app/build.gradle.kts
-          echo '  id("com.android.application")' >> app/build.gradle.kts
-          echo '  id("org.jetbrains.kotlin.android")' >> app/build.gradle.kts
-          echo '  id("org.jetbrains.kotlin.plugin.compose")' >> app/build.gradle.kts
-          echo '}' >> app/build.gradle.kts
-          echo 'android {' >> app/build.gradle.kts
-          echo '  namespace = "com.example.applock"' >> app/build.gradle.kts
-          echo '  compileSdk = 34' >> app/build.gradle.kts
-          echo '  defaultConfig {' >> app/build.gradle.kts
-          echo '    applicationId = "com.example.applock"' >> app/build.gradle.kts
-          echo '    minSdk = 26' >> app/build.gradle.kts
-          echo '    targetSdk = 34' >> app/build.gradle.kts
-          echo '    versionCode = 1' >> app/build.gradle.kts
-          echo '    versionName = "1.0"' >> app/build.gradle.kts
-          echo '  }' >> app/build.gradle.kts
-          echo '  buildFeatures { compose = true }' >> app/build.gradle.kts
-          echo '  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }' >> app/build.gradle.kts
-          echo '  kotlinOptions { jvmTarget = "17" }' >> app/build.gradle.kts
-          echo '}' >> app/build.gradle.kts
-          echo 'dependencies {' >> app/build.gradle.kts
-          echo '  implementation(platform("androidx.compose:compose-bom:2024.10.01"))' >> app/build.gradle.kts
-          echo '  implementation("androidx.compose.ui:ui")' >> app/build.gradle.kts
-          echo '  implementation("androidx.compose.foundation:foundation")' >> app/build.gradle.kts
-          echo '  implementation("androidx.compose.material3:material3")' >> app/build.gradle.kts
-          echo '  implementation("androidx.activity:activity-compose:1.9.2")' >> app/build.gradle.kts
-          echo '  implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")' >> app/build.gradle.kts
-          echo '  implementation("androidx.core:core-ktx:1.13.1")' >> app/build.gradle.kts
-          echo '}' >> app/build.gradle.kts
+          mkdir -p app/src/main/java/com/example/applock
+          cp MainActivity.kt app/src/main/java/com/example/applock/
+          cp AndroidManifest.xml app/src/main/
+          mkdir -p app/src/main/res/mipmap-anydpi-v26 app/src/main/res/drawable
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          cat > app/src/main/res/drawable/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_bg_base"/>
+              <item android:drawable="@drawable/ic_bg_yellow"/>
+              <item android:drawable="@drawable/ic_bg_purple"/>
+          </layer-list>
+          EOF
+          cat > app/src/main/res/drawable/ic_bg_base.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:pathData="M0,0h108v108h-108z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient android:type="linear" android:startX="54" android:startY="10" android:endX="60" android:endY="108">
+                          <item android:offset="0.0" android:color="#FFF90FD5"/>
+                          <item android:offset="0.5" android:color="#FFFF1B6B"/>
+                          <item android:offset="1.0" android:color="#FFFF4D4D"/>
+                      </gradient>
+                  </aapt:attr>
+              </path>
+          </vector>
+          EOF
+          cat > app/src/main/res/drawable/ic_bg_yellow.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:pathData="M0,0h108v108h-108z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient android:type="radial" android:centerX="38" android:centerY="112" android:gradientRadius="80">
+                          <item android:offset="0.0" android:color="#FFFFC00F"/>
+                          <item android:offset="0.4" android:color="#FFFFB00D"/>
+                          <item android:offset="0.7" android:color="#CCFF7A1A"/>
+                          <item android:offset="1.0" android:color="#00FF4D4D"/>
+                      </gradient>
+                  </aapt:attr>
+              </path>
+          </vector>
+          EOF
+          cat > app/src/main/res/drawable/ic_bg_purple.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:pathData="M0,0h108v108h-108z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient android:type="radial" android:centerX="14" android:centerY="8" android:gradientRadius="70">
+                          <item android:offset="0.0" android:color="#FF8C26FF"/>
+                          <item android:offset="0.5" android:color="#B38C26FF"/>
+                          <item android:offset="1.0" android:color="#008C26FF"/>
+                      </gradient>
+                  </aapt:attr>
+              </path>
+          </vector>
+          EOF
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path
+                  android:pathData="M45,33h18a12,12 0 0 1 12,12v18a12,12 0 0 1 -12,12h-18a12,12 0 0 1 -12,-12v-18a12,12 0 0 1 12,-12z"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:fillColor="#00000000"/>
+              <path
+                  android:pathData="M54,43.6a10.4,10.4 0 1 1 0,20.8a10.4,10.4 0 1 1 0,-20.8z"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:fillColor="#00000000"/>
+              <path
+                  android:pathData="M66.5,38.7a2.8,2.8 0 1 1 0,5.6a2.8,2.8 0 1 1 0,-5.6z"
+                  android:fillColor="#FFFFFFFF"/>
+          </vector>
+          EOF
+          cat > app/src/main/res/drawable/ic_stat.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path
+                  android:pathData="M8,4h8a4,4 0 0 1 4,4v8a4,4 0 0 1 -4,4h-8a4,4 0 0 1 -4,-4v-8a4,4 0 0 1 4,-4z"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:fillColor="#00000000"/>
+              <path
+                  android:pathData="M12,8.5a3.5,3.5 0 1 1 0,7a3.5,3.5 0 1 1 0,-7z"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:fillColor="#00000000"/>
+              <path
+                  android:pathData="M17,7a1,1 0 1 1 0,2a1,1 0 1 1 0,-2z"
+                  android:fillColor="#FFFFFFFF"/>
+          </vector>
+          EOF
+          printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g\n' > gradle.properties
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "WorthIt"
+          include(":app")
+          EOF
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.20" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.20" apply false
+          }
+          EOF
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+          android {
+              namespace = "com.example.applock"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.example.applock"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              buildFeatures { compose = true }
+              compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              val bom = platform("androidx.compose:compose-bom:2024.10.01")
+              implementation(bom)
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.foundation:foundation")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.activity:activity-compose:1.9.2")
+              implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
+              implementation("androidx.core:core-ktx:1.13.1")
+          }
+          EOF
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
